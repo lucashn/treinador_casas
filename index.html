@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#121214" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mapa do Braço" />
+  <title>Mapa do Braço - Treino de Guitarra</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #121214;
+      --surface: #1e1e24;
+      --surface-hover: #292932;
+      --primary: #e67e22;
+      --primary-hover: #d35400;
+      --danger: #e74c3c;
+      --danger-hover: #c0392b;
+      --success: #2ecc71;
+      --text: #f5f5f7;
+      --text-muted: #9ca3af;
+      --border: #2e2e38;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      user-select: none;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .install-banner {
+      display: none;
+      background: rgba(230, 126, 34, 0.15);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .install-banner.visible {
+      display: flex;
+    }
+
+    .install-banner button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .install-banner button:hover {
+      background: var(--primary-hover);
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .string-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .fret-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .option-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 6px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .option-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .string-btn span {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 400;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    .string-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+
+    .string-summary {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .select-all-btn {
+      background: none;
+      border: none;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--primary);
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .select-all-btn:hover {
+      color: var(--primary-hover);
+    }
+
+    .display-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 168px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cycle-indicator {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+      min-height: 16px;
+    }
+
+    .prompt-text {
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--text);
+    }
+
+    .answer-badge {
+      display: none;
+      margin-top: 8px;
+      padding: 4px 14px;
+      border-radius: 9999px;
+      background: rgba(46, 204, 113, 0.18);
+      border: 1px solid var(--success);
+      color: var(--success);
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .answer-badge.visible {
+      display: inline-block;
+    }
+
+    .prompt-sub {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    .progress-bar-bg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.075s linear;
+    }
+
+    .progress-bar-fill.reveal {
+      background: var(--success);
+    }
+
+    .main-action-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--primary);
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(230, 126, 34, 0.25);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .main-action-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .main-action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .main-action-btn.running {
+      background: var(--danger);
+      box-shadow: 0 6px 20px rgba(231, 76, 60, 0.25);
+    }
+
+    .main-action-btn.running:hover {
+      background: var(--danger-hover);
+    }
+
+    footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .wakelock-status {
+      font-size: 0.7rem;
+      opacity: 0.85;
+    }
+
+    .wakelock-status.active {
+      color: var(--success);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-container">
+    <!-- Banner de Instalação PWA -->
+    <div id="installBanner" class="install-banner">
+      <span>Instalar app para treinar offline</span>
+      <button type="button" id="installBtn">Instalar</button>
+    </div>
+
+    <!-- Cabeçalho -->
+    <header>
+      <h1>Mapa do Braço</h1>
+      <p>Treino auditivo sem as mãos</p>
+    </header>
+
+    <!-- 1. Seleção Múltipla de Cordas -->
+    <section class="control-group">
+      <label>1. Escolha as Cordas</label>
+      <div class="string-grid" id="stringSelector">
+        <button type="button" data-string="6" aria-pressed="true" class="option-btn string-btn active">
+          6ª Corda
+          <span>Mizona (E)</span>
+        </button>
+        <button type="button" data-string="5" aria-pressed="true" class="option-btn string-btn active">
+          5ª Corda
+          <span>Lá (A)</span>
+        </button>
+        <button type="button" data-string="4" aria-pressed="true" class="option-btn string-btn active">
+          4ª Corda
+          <span>Ré (D)</span>
+        </button>
+        <button type="button" data-string="3" aria-pressed="true" class="option-btn string-btn active">
+          3ª Corda
+          <span>Sol (G)</span>
+        </button>
+        <button type="button" data-string="2" aria-pressed="true" class="option-btn string-btn active">
+          2ª Corda
+          <span>Si (B)</span>
+        </button>
+        <button type="button" data-string="1" aria-pressed="true" class="option-btn string-btn active">
+          1ª Corda
+          <span>Mizinha (e)</span>
+        </button>
+      </div>
+      <div class="string-footer">
+        <span id="selectedStringsSummary" class="string-summary">Ativas: Todas as 6 cordas</span>
+        <button type="button" id="selectAllStringsBtn" class="select-all-btn">Selecionar Todas</button>
+      </div>
+    </section>
+
+    <!-- 2. Seleção de Intervalo de Casas -->
+    <section class="control-group">
+      <label>2. Limite de Casas</label>
+      <div class="fret-grid" id="fretSelector">
+        <button type="button" data-max-fret="12" class="option-btn fret-btn active">Casas 0 a 12</button>
+        <button type="button" data-max-fret="22" class="option-btn fret-btn">Casas 0 a 22</button>
+      </div>
+    </section>
+
+    <!-- 3. Seleção de Tempo -->
+    <section class="control-group">
+      <label>3. Tempo para pensar (segundos)</label>
+      <div class="time-grid" id="timeSelector">
+        <button type="button" data-seconds="3" class="option-btn time-btn">3s</button>
+        <button type="button" data-seconds="5" class="option-btn time-btn active">5s</button>
+        <button type="button" data-seconds="7" class="option-btn time-btn">7s</button>
+        <button type="button" data-seconds="10" class="option-btn time-btn">10s</button>
+        <button type="button" data-seconds="15" class="option-btn time-btn">15s</button>
+      </div>
+    </section>
+
+    <!-- Visor Principal -->
+    <section class="display-card">
+      <span id="cycleIndicator" class="cycle-indicator"></span>
+      <div id="promptText" class="prompt-text">Pronto para começar</div>
+      <div id="answerBadge" class="answer-badge"></div>
+      <div id="promptSub" class="prompt-sub">Pegue a guitarra e toque em Iniciar</div>
+      <div class="progress-bar-bg">
+        <div id="progressBar" class="progress-bar-fill"></div>
+      </div>
+    </section>
+
+    <!-- Botão Principal -->
+    <button type="button" id="toggleBtn" class="main-action-btn">Iniciar Treino</button>
+
+    <!-- Rodapé -->
+    <footer>
+      <div id="voiceStatus">Verificando síntese de voz...</div>
+      <div id="wakeLockStatus" class="wakelock-status">Tela: bloqueio automático inativo</div>
+    </footer>
+  </main>
+
+  <script>
+    // Registro do Service Worker para funcionamento 100% offline
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Erro ao registrar Service Worker:', err);
+        });
+      });
+    }
+
+    // Controle do prompt de instalação PWA
+    let deferredInstallPrompt = null;
+    const installBanner = document.getElementById('installBanner');
+    const installBtn = document.getElementById('installBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBanner.classList.add('visible');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installBanner.classList.remove('visible');
+      }
+      deferredInstallPrompt = null;
+    });
+
+    // Estado central da aplicação
+    const state = {
+      selectedStrings: [6, 5, 4, 3, 2, 1],
+      maxFret: 12,
+      intervalSeconds: 5,
+      isRunning: false,
+      roundToken: 0,
+      timerId: null,
+      revealTimerId: null,
+      speechFallbackTimerId: null,
+      progressIntervalId: null,
+      fretPools: { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
+      lastFretByString: { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null },
+      wakeLock: null
+    };
+
+    const stringNames = {
+      1: 'primeira corda',
+      2: 'segunda corda',
+      3: 'terceira corda',
+      4: 'quarta corda',
+      5: 'quinta corda',
+      6: 'sexta corda'
+    };
+
+    const fretNames = {
+      0: 'corda solta',
+      1: 'primeira casa',
+      2: 'segunda casa',
+      3: 'terceira casa',
+      4: 'quarta casa',
+      5: 'quinta casa',
+      6: 'sexta casa',
+      7: 'sétima casa',
+      8: 'oitava casa',
+      9: 'nona casa',
+      10: 'décima casa',
+      11: 'décima primeira casa',
+      12: 'décima segunda casa',
+      13: 'décima terceira casa',
+      14: 'décima quarta casa',
+      15: 'décima quinta casa',
+      16: 'décima sexta casa',
+      17: 'décima sétima casa',
+      18: 'décima oitava casa',
+      19: 'décima nona casa',
+      20: 'vigésima casa',
+      21: 'vigésima primeira casa',
+      22: 'vigésima segunda casa'
+    };
+
+    const chromaticScale = [
+      { spoken: 'Dó', display: 'Dó (C)' },
+      { spoken: 'Dó sustenido', display: 'Dó# (C#)' },
+      { spoken: 'Ré', display: 'Ré (D)' },
+      { spoken: 'Ré sustenido', display: 'Ré# (D#)' },
+      { spoken: 'Mi', display: 'Mi (E)' },
+      { spoken: 'Fá', display: 'Fá (F)' },
+      { spoken: 'Fá sustenido', display: 'Fá# (F#)' },
+      { spoken: 'Sol', display: 'Sol (G)' },
+      { spoken: 'Sol sustenido', display: 'Sol# (G#)' },
+      { spoken: 'Lá', display: 'Lá (A)' },
+      { spoken: 'Lá sustenido', display: 'Lá# (A#)' },
+      { spoken: 'Si', display: 'Si (B)' }
+    ];
+
+    const openStringNoteIndex = {
+      6: 4, // E
+      5: 9, // A
+      4: 2, // D
+      3: 7, // G
+      2: 11, // B
+      1: 4  // e
+    };
+
+    function getNoteInfo(stringNum, fretNum) {
+      const baseIndex = openStringNoteIndex[stringNum];
+      const noteIndex = (baseIndex + fretNum) % 12;
+      return chromaticScale[noteIndex];
+    }
+
+    // Elementos DOM
+    const stringButtons = document.querySelectorAll('.string-btn');
+    const selectAllStringsBtn = document.getElementById('selectAllStringsBtn');
+    const selectedStringsSummary = document.getElementById('selectedStringsSummary');
+    const fretButtons = document.querySelectorAll('.fret-btn');
+    const timeButtons = document.querySelectorAll('.time-btn');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const cycleIndicator = document.getElementById('cycleIndicator');
+    const promptText = document.getElementById('promptText');
+    const answerBadge = document.getElementById('answerBadge');
+    const promptSub = document.getElementById('promptSub');
+    const progressBar = document.getElementById('progressBar');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const wakeLockStatus = document.getElementById('wakeLockStatus');
+
+    // Síntese de voz
+    let ptVoice = null;
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      ptVoice = voices.find((v) => v.lang === 'pt-BR') ||
+                voices.find((v) => v.lang.startsWith('pt')) ||
+                null;
+      if (ptVoice) {
+        voiceStatus.textContent = `Voz ativa: ${ptVoice.name}`;
+      } else if (voices.length > 0) {
+        voiceStatus.textContent = 'Síntese de voz pronta (idioma padrão)';
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    } else {
+      voiceStatus.textContent = 'Aviso: Seu navegador não suporta síntese de voz.';
+    }
+
+    function speak(text, onComplete) {
+      clearTimeout(state.speechFallbackTimerId);
+      let completed = false;
+
+      const finish = () => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(state.speechFallbackTimerId);
+        if (typeof onComplete === 'function') {
+          onComplete();
+        }
+      };
+
+      try {
+        if (!('speechSynthesis' in window)) {
+          state.speechFallbackTimerId = setTimeout(finish, 800);
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'pt-BR';
+        if (ptVoice) utterance.voice = ptVoice;
+        utterance.rate = 1.05;
+        utterance.pitch = 1.0;
+
+        utterance.onend = finish;
+        utterance.onerror = finish;
+
+        const estimatedMs = Math.max(2500, text.length * 110 + 1200);
+        state.speechFallbackTimerId = setTimeout(finish, estimatedMs);
+
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        state.speechFallbackTimerId = setTimeout(finish, 800);
+      }
+    }
+
+    // Wake Lock (mantém a tela acesa durante o treino)
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          if (state.wakeLock !== null) return;
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          wakeLockStatus.textContent = 'Tela: mantida acesa durante o treino';
+          wakeLockStatus.classList.add('active');
+
+          state.wakeLock.addEventListener('release', () => {
+            state.wakeLock = null;
+            if (!state.isRunning) {
+              wakeLockStatus.textContent = 'Tela: bloqueio automático inativo';
+              wakeLockStatus.classList.remove('active');
+            }
+          });
+        } else {
+          wakeLockStatus.textContent = 'Tela: Wake Lock não suportado neste navegador';
+        }
+      } catch (err) {
+        wakeLockStatus.textContent = 'Tela: bloqueio automático inativo';
+      }
+    }
+
+    function releaseWakeLock() {
+      if (state.wakeLock !== null) {
+        state.wakeLock.release().then(() => {
+          state.wakeLock = null;
+        }).catch(() => {});
+      }
+      wakeLockStatus.textContent = 'Tela: bloqueio automático inativo';
+      wakeLockStatus.classList.remove('active');
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.isRunning) {
+        requestWakeLock();
+      }
+    });
+
+    // Embaralhamento Fisher-Yates sem repetição por corda
+    function createShuffledFretPool(maxFret, avoidFirstFret = null) {
+      const pool = [];
+      for (let f = 0; f <= maxFret; f++) {
+        pool.push(f);
+      }
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      if (avoidFirstFret !== null && pool.length > 1 && pool[pool.length - 1] === avoidFirstFret) {
+        const swapIdx = Math.floor(Math.random() * (pool.length - 1));
+        [pool[pool.length - 1], pool[swapIdx]] = [pool[swapIdx], pool[pool.length - 1]];
+      }
+      return pool;
+    }
+
+    function resetAllFretPools() {
+      for (let s = 1; s <= 6; s++) {
+        state.fretPools[s] = [];
+        state.lastFretByString[s] = null;
+      }
+    }
+
+    function getNextPrompt() {
+      const activeStrings = state.selectedStrings;
+      const stringNum = activeStrings[Math.floor(Math.random() * activeStrings.length)];
+
+      if (!state.fretPools[stringNum] || state.fretPools[stringNum].length === 0) {
+        state.fretPools[stringNum] = createShuffledFretPool(
+          state.maxFret,
+          state.lastFretByString[stringNum]
+        );
+      }
+
+      const fretNum = state.fretPools[stringNum].pop();
+      state.lastFretByString[stringNum] = fretNum;
+
+      const totalFretsInCycle = state.maxFret + 1;
+      const currentStepInCycle = totalFretsInCycle - state.fretPools[stringNum].length;
+
+      return { stringNum, fretNum, currentStepInCycle, totalFretsInCycle };
+    }
+
+    function clearAllTimers() {
+      clearTimeout(state.timerId);
+      clearTimeout(state.revealTimerId);
+      clearTimeout(state.speechFallbackTimerId);
+      clearInterval(state.progressIntervalId);
+      state.timerId = null;
+      state.revealTimerId = null;
+      state.speechFallbackTimerId = null;
+      state.progressIntervalId = null;
+    }
+
+    function startProgressBar(durationMs, isRevealPhase) {
+      clearInterval(state.progressIntervalId);
+      progressBar.style.width = '0%';
+      if (isRevealPhase) {
+        progressBar.classList.add('reveal');
+      } else {
+        progressBar.classList.remove('reveal');
+      }
+
+      const startTime = Date.now();
+      state.progressIntervalId = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const pct = Math.min((elapsed / durationMs) * 100, 100);
+        progressBar.style.width = `${pct}%`;
+        if (pct >= 100) {
+          clearInterval(state.progressIntervalId);
+        }
+      }, 50);
+    }
+
+    function revealAnswer(stringNum, fretNum) {
+      if (!state.isRunning) return;
+      const currentToken = state.roundToken;
+
+      const noteInfo = getNoteInfo(stringNum, fretNum);
+      answerBadge.textContent = `Nota: ${noteInfo.display}`;
+      answerBadge.classList.add('visible');
+      promptSub.textContent = 'Próxima rodada em 3 segundos...';
+
+      speak(noteInfo.spoken);
+
+      const revealDurationMs = 3000;
+      startProgressBar(revealDurationMs, true);
+
+      state.revealTimerId = setTimeout(() => {
+        if (!state.isRunning || currentToken !== state.roundToken) return;
+        runRound();
+      }, revealDurationMs);
+    }
+
+    function runRound() {
+      if (!state.isRunning) return;
+
+      clearAllTimers();
+      const currentToken = ++state.roundToken;
+
+      const { stringNum, fretNum, currentStepInCycle, totalFretsInCycle } = getNextPrompt();
+      const spokenString = stringNames[stringNum];
+      const spokenFret = fretNames[fretNum];
+
+      answerBadge.classList.remove('visible');
+      answerBadge.textContent = '';
+
+      cycleIndicator.textContent = `${stringNum}ª Corda • Casa ${currentStepInCycle}/${totalFretsInCycle} do ciclo`;
+      const fretLabel = fretNum === 0 ? 'Solta (0)' : `${fretNum}ª Casa`;
+      promptText.textContent = `${stringNum}ª Corda • ${fretLabel}`;
+
+      progressBar.style.width = '0%';
+      progressBar.classList.remove('reveal');
+      promptSub.textContent = 'Ouvindo enunciado...';
+
+      speak(`${spokenString}, ${spokenFret}`, () => {
+        if (!state.isRunning || currentToken !== state.roundToken) return;
+
+        promptSub.textContent = `Encontre a nota (${state.intervalSeconds}s)`;
+        const thinkDurationMs = state.intervalSeconds * 1000;
+        startProgressBar(thinkDurationMs, false);
+
+        state.timerId = setTimeout(() => {
+          if (!state.isRunning || currentToken !== state.roundToken) return;
+          revealAnswer(stringNum, fretNum);
+        }, thinkDurationMs);
+      });
+    }
+
+    function startTraining() {
+      state.isRunning = true;
+      toggleBtn.textContent = 'Parar Treino';
+      toggleBtn.classList.add('running');
+      requestWakeLock();
+      runRound();
+    }
+
+    function stopTraining() {
+      state.isRunning = false;
+      state.roundToken++;
+      clearAllTimers();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      releaseWakeLock();
+
+      toggleBtn.textContent = 'Iniciar Treino';
+      toggleBtn.classList.remove('running');
+      cycleIndicator.textContent = '';
+      answerBadge.classList.remove('visible');
+      promptText.textContent = 'Treino pausado';
+      promptSub.textContent = 'Toque em Iniciar para continuar';
+      progressBar.style.width = '0%';
+      progressBar.classList.remove('reveal');
+    }
+
+    function updateStringButtonsUI() {
+      stringButtons.forEach((btn) => {
+        const sNum = parseInt(btn.dataset.string, 10);
+        const isActive = state.selectedStrings.includes(sNum);
+        btn.setAttribute('aria-pressed', String(isActive));
+        btn.classList.toggle('active', isActive);
+      });
+
+      const sorted = [...state.selectedStrings].sort((a, b) => b - a);
+      if (sorted.length === 6) {
+        selectedStringsSummary.textContent = 'Ativas: Todas as 6 cordas';
+      } else if (sorted.length === 1) {
+        selectedStringsSummary.textContent = `Ativa: ${sorted[0]}ª corda`;
+      } else {
+        selectedStringsSummary.textContent = `Ativas: ${sorted.map((s) => `${s}ª`).join(', ')} cordas`;
+      }
+    }
+
+    stringButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sNum = parseInt(btn.dataset.string, 10);
+        const exists = state.selectedStrings.includes(sNum);
+
+        if (exists) {
+          if (state.selectedStrings.length === 1) return;
+          state.selectedStrings = state.selectedStrings.filter((s) => s !== sNum);
+        } else {
+          state.selectedStrings.push(sNum);
+        }
+
+        updateStringButtonsUI();
+        if (state.isRunning) runRound();
+      });
+    });
+
+    selectAllStringsBtn.addEventListener('click', () => {
+      if (state.selectedStrings.length === 6) return;
+      state.selectedStrings = [6, 5, 4, 3, 2, 1];
+      updateStringButtonsUI();
+      if (state.isRunning) runRound();
+    });
+
+    fretButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fretButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const newMaxFret = parseInt(btn.dataset.maxFret, 10);
+        if (state.maxFret !== newMaxFret) {
+          state.maxFret = newMaxFret;
+          resetAllFretPools();
+        }
+        if (state.isRunning) runRound();
+      });
+    });
+
+    timeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        timeButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.intervalSeconds = parseInt(btn.dataset.seconds, 10);
+        if (state.isRunning) runRound();
+      });
+    });
+
+    toggleBtn.addEventListener('click', () => {
+      if (state.isRunning) {
+        stopTraining();
+      } else {
+        startTraining();
+      }
+    });
+  </script>
+</body>
+</html>
